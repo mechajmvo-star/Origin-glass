@@ -1,17 +1,17 @@
 
-name: Build Origin Glass APK
+name: Build OriginGlass APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Java
@@ -23,15 +23,31 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-36" "platforms;android-36-ext1" "build-tools;36.0.0"
+      - name: Extract Android project ZIP
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Android project ZIP not found!"
+            exit 1
+          fi
+          mkdir -p build-src
+          unzip -q "$ZIP_FILE" -d build-src
 
       - name: Build APK
-        run: chmod +x gradlew && ./gradlew --no-daemon :app:assembleDebug
+        run: |
+          GRADLEW=$(find build-src -type f -name gradlew | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "gradlew not found!"
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: OriginGlass-APK
-          path: app/build/outputs/apk/debug/*.apk
-
+          path: build-src/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
