@@ -10,6 +10,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,24 +24,21 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Extract Android project ZIP
+      - name: Find and Extract Android ZIP
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
-            echo "Android project ZIP not found!"
+            echo "Android ZIP not found in repository root"
             exit 1
           fi
           mkdir -p build-src
           unzip -q "$ZIP_FILE" -d build-src
 
-      - name: Build APK
+      - name: Build Android APK
         run: |
           GRADLEW=$(find build-src -type f -name gradlew | head -n 1)
           if [ -z "$GRADLEW" ]; then
-            echo "gradlew not found!"
+            echo "gradlew not found"
             exit 1
           fi
           PROJECT_DIR=$(dirname "$GRADLEW")
